@@ -1,0 +1,1830 @@
+Project CarGoZone {
+  database_type: 'PostgreSQL'
+  Note: 'Car Go Zone Core V1 - operational shipment management schema'
+}
+
+// ======================================================
+// Car Go Zone - Core V1 Database Schema
+// Compatible with https://dbdiagram.io/
+// ======================================================
+
+
+// =========================
+// ENUMS
+// =========================
+
+Enum user_status {
+  active
+  suspended
+  disabled
+}
+
+Enum shipment_source {
+  web
+  mobile
+  telegram
+  whatsapp
+  phone
+  walk_in
+  employee
+}
+
+Enum pickup_method {
+  // العميل يحضر الطرد إلى المكتب
+  customer_to_branch
+
+  // مندوب الشركة يستلم الطرد من العميل
+  courier_from_customer
+
+  // لم يتم الاتفاق بعد
+  not_decided
+}
+
+Enum delivery_method {
+  // المستلم يستلم من المكتب
+  receiver_from_branch
+
+  // مندوب الشركة يوصل للمستلم
+  company_courier
+
+  // شركة خارجية مثل CDEK
+  external_partner
+
+  // لم يتم الاتفاق بعد
+  not_decided
+}
+
+Enum party_role {
+  // الشخص الذي قدم الطلب
+  requester
+
+  // مرسل الطرد
+  sender
+
+  // مستلم الطرد
+  receiver
+
+  // الشخص الذي سيدفع
+  payer
+}
+
+Enum shipment_priority {
+  normal
+  high
+  urgent
+}
+
+// =========================
+// COMMUNICATION ENUMS
+// =========================
+
+Enum communication_channel {
+  whatsapp
+  phone
+  telegram
+  email
+  office_visit
+  other
+}
+
+
+Enum communication_direction {
+  // الموظف تواصل مع العميل
+  outbound
+
+  // العميل تواصل مع الشركة
+  inbound
+}
+
+Enum communication_outcome {
+  // تم التواصل والرد
+  answered
+
+  // لم يرد الطرف
+  no_answer
+
+  // تم إرسال رسالة ولم يصل رد بعد
+  message_sent
+
+  // الشركة تنتظر رد الطرف
+  waiting_reply
+
+  // تم استكمال البيانات
+  data_completed
+
+  // وافق على السعر
+  price_accepted
+
+  // رفض السعر
+  price_rejected
+
+  // طلب تأجيل المتابعة
+  postponed
+
+  // طلب إلغاء الطلب
+  cancelled
+
+  // رقم الهاتف غير صحيح
+  wrong_number
+
+  // نتيجة أخرى
+  other
+}
+
+
+// =========================
+// FOLLOW-UP ENUMS
+// =========================
+
+Enum follow_up_type {
+  review_new_request
+  contact_customer
+  send_whatsapp
+  wait_customer_reply
+  complete_information
+  set_price
+  review_price
+  confirm_appointment
+  wait_customer_arrival
+  create_courier_task
+  follow_courier
+  reschedule
+  review_contents
+  wait_manager_approval
+  receive_parcel
+  collect_payment
+  add_to_trip
+  contact_receiver
+  other
+}
+
+Enum follow_up_status {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+Enum follow_up_priority {
+  normal
+  high
+  urgent
+}
+
+
+// =========================
+// APPOINTMENT ENUMS
+// =========================
+
+Enum appointment_type {
+  // استلام الطرد من عنوان المرسل
+  parcel_pickup
+
+  // حضور العميل إلى المكتب
+  branch_dropoff
+
+  // تسليم الطرد للمستلم
+  final_delivery
+}
+
+Enum appointment_status {
+  // العميل طلب الموعد ولم يؤكده الموظف
+  requested
+
+  // تم تأكيد الموعد
+  confirmed
+
+  // تم تنفيذ الموعد
+  completed
+
+  // لم يحضر العميل أو لم تتم العملية
+  no_show
+
+  // تم إلغاء الموعد
+  cancelled
+}
+
+
+
+Enum quote_type {
+  preliminary
+  final
+}
+
+Enum quote_status {
+  draft
+  sent
+  accepted
+  rejected
+  expired
+  superseded
+  cancelled
+}
+
+Enum quote_item_type {
+  shipping
+  pickup
+  delivery
+  packaging
+  additional_fee
+  discount
+  other
+}
+
+Enum payment_method {
+  cash_at_branch
+  cash_with_courier
+  bank_transfer
+}
+
+Enum payment_status {
+  pending
+  pending_review
+  confirmed
+  rejected
+  cancelled
+}
+
+Enum payment_evidence_type {
+  bank_transfer_receipt
+  cash_receipt
+  other
+}
+
+// =========================
+// PARCEL ENUMS
+// =========================
+
+Enum parcel_status {
+  // بيانات مبدئية فقط ولم تستلم الشركة الطرد
+  expected
+
+  // استلمته الشركة
+  received
+
+  // يتم فحصه
+  under_inspection
+
+  // تم قبوله ويمكن استكمال الشحن
+  accepted
+
+  // يحتاج مراجعة موظف أو مدير
+  on_hold
+
+  // تم رفض استلامه أو شحنه
+  rejected
+
+  // جاهز للإضافة إلى رحلة
+  ready_for_trip
+
+  // داخل رحلة بين المكاتب
+  in_transit
+
+  // موجود في أحد المكاتب
+  at_branch
+
+  // خرج للتسليم النهائي
+  out_for_delivery
+
+  // تم تسليمه
+  delivered
+
+  // مفقود
+  lost
+
+  // تالف
+  damaged
+
+  // تم إرجاعه
+  returned
+}
+
+
+Enum parcel_packaging_condition {
+  // لم يتم فحص التغليف بعد
+  unknown
+
+  // التغليف جيد
+  good
+
+  // يوجد تلف بسيط أو واضح
+  damaged
+
+  // يحتاج إعادة تغليف
+  needs_repackaging
+
+  // غير آمن للنقل
+  unsafe
+}
+
+Enum inspection_type {
+  // أول فحص عند استلام الطرد
+  initial_receiving
+
+  // إعادة فحص بعد تعديل أو تغليف
+  reinspection
+
+  // فحص عند وصوله إلى مكتب آخر
+  branch_receiving
+
+  // فحص قبل التسليم النهائي
+  final_check
+}
+
+
+Enum inspection_decision {
+  // تم قبول الطرد
+  accepted
+
+  // تم رفض الطرد
+  rejected
+
+  // يحتاج قرارًا من مسؤول
+  needs_review
+}
+
+
+Enum trip_status {
+  draft
+  open
+  closed
+  dispatched
+  in_transit
+  arrived
+  reconciled
+  cancelled
+}
+
+Enum trip_parcel_status {
+  added
+  removed
+  dispatched
+  received
+  missing
+  damaged
+  unexpected
+}
+
+Enum discrepancy_type {
+  missing
+  extra
+  damaged
+  data_mismatch
+  weight_mismatch
+  other
+}
+
+Enum discrepancy_status {
+  open
+  under_review
+  resolved
+  closed
+  rejected
+}
+
+Enum courier_task_type {
+  pickup
+  delivery
+}
+
+Enum courier_task_status {
+  new
+  assigned
+  accepted
+  in_progress
+  arrived
+  completed
+  failed
+  cancelled
+  rescheduled
+}
+
+Enum courier_attempt_result {
+  success
+  failed
+}
+
+Enum external_delivery_status {
+  pending
+  handed_over
+  in_transit
+  ready_for_pickup
+  out_for_delivery
+  delivered
+  failed
+  returned
+  cancelled
+}
+
+Enum otp_purpose {
+  login
+  phone_verification
+  parcel_handover
+  final_delivery
+}
+
+Enum otp_status {
+  pending
+  verified
+  expired
+  blocked
+  cancelled
+}
+
+Enum file_entity_type {
+  shipment
+  parcel
+  parcel_inspection
+  payment
+  quote
+  trip
+  trip_discrepancy
+  courier_task
+  delivery_proof
+  external_delivery
+  contact
+}
+
+Enum audit_action {
+  create
+  update
+  delete
+  cancel
+  confirm
+  reject
+  status_change
+  assign
+  unassign
+  login
+  logout
+}
+
+
+// =========================
+// USERS, CONTACTS, ROLES
+// =========================
+
+
+// =========================
+// CONTACTS
+// بيانات أي شخص تتعامل معه الشركة
+// =========================
+
+Table contacts {
+  id uuid [pk]
+
+  full_name varchar(200) [not null]
+
+  phone varchar(40)
+  normalized_phone varchar(40)
+
+  email varchar(255)
+
+  preferred_language varchar(10) [not null, default: 'ar']
+
+  // منع التعامل التجاري مع الشخص
+  is_blocked boolean [not null, default: false]
+
+  internal_note text
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    normalized_phone [unique]
+    email [unique]
+  }
+}
+
+
+// =========================
+// CONTACT ADDRESSES
+// يمكن للشخص امتلاك أكثر من عنوان
+// =========================
+
+Table contact_addresses {
+  id uuid [pk]
+
+  contact_id uuid [not null, ref: > contacts.id]
+
+  // مثال: المنزل، العمل، عنوان موسكو
+  label varchar(100)
+
+  country_code varchar(2) [not null]
+  city_name varchar(120) [not null]
+  area_name varchar(120)
+
+  address_text text [not null]
+  address_notes text
+
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+
+  is_default boolean [not null, default: false]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    contact_id
+  }
+}
+
+
+// =========================
+// USERS
+// حسابات تسجيل الدخول فقط
+// =========================
+
+Table users {
+  id uuid [pk]
+
+  // كل حساب مرتبط بشخص واحد
+  // وكل شخص يمتلك حساباً واحداً كحد أقصى
+  contact_id uuid [not null, unique, ref: > contacts.id]
+
+  // يمكن أن تكون فارغة إذا كان الدخول عبر OTP فقط
+  password_hash varchar(255)
+
+  status user_status [not null, default: 'active']
+
+  phone_verified_at timestamp
+  last_login_at timestamp
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+
+// =========================
+// ROLES
+// الأدوار الأساسية داخل النظام
+// =========================
+
+Table roles {
+  id uuid [pk]
+
+  // مثال:
+  // admin
+  // office_employee
+  // courier
+  // customer
+  code varchar(80) [not null, unique]
+
+  name_ar varchar(120) [not null]
+  name_en varchar(120)
+  name_ru varchar(120)
+
+  // true يعني دور أساسي لا يحذف بسهولة
+  is_system boolean [not null, default: true]
+
+  created_at timestamp [not null, default: `now()`]
+}
+
+
+// =========================
+// PERMISSIONS
+// الصلاحيات التي يمكن ربطها بالأدوار
+// =========================
+
+Table permissions {
+  id uuid [pk]
+
+  // مثال:
+  // shipment.view
+  // shipment.create
+  // shipment.receive
+  // payment.confirm
+  code varchar(120) [not null, unique]
+
+  name_ar varchar(160) [not null]
+  description text
+
+  created_at timestamp [not null, default: `now()`]
+}
+
+
+// =========================
+// USER ROLES
+// المستخدم يمكن أن يمتلك دوراً أو أكثر
+// =========================
+
+Table user_roles {
+  user_id uuid [not null, ref: > users.id]
+  role_id uuid [not null, ref: > roles.id]
+
+  assigned_by_user_id uuid [ref: > users.id]
+  assigned_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (user_id, role_id) [pk]
+  }
+}
+
+
+// =========================
+// ROLE PERMISSIONS
+// الصلاحيات التابعة لكل دور
+// =========================
+
+Table role_permissions {
+  role_id uuid [not null, ref: > roles.id]
+  permission_id uuid [not null, ref: > permissions.id]
+
+  Indexes {
+    (role_id, permission_id) [pk]
+  }
+}
+
+
+// =========================
+// BRANCHES
+// مكاتب وفروع الشركة
+// =========================
+
+Table branches {
+  id uuid [pk]
+
+  // مثال: CAIRO_HARAM أو MOSCOW_MAIN
+  code varchar(40) [not null, unique]
+
+  name_ar varchar(160) [not null]
+  name_en varchar(160)
+  name_ru varchar(160)
+
+  country_code varchar(2) [not null]
+  city_name varchar(120) [not null]
+
+  address_text text [not null]
+  phone varchar(40)
+
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+
+  // مثال: Africa/Cairo أو Europe/Moscow
+  timezone varchar(80) [not null]
+
+  is_active boolean [not null, default: true]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+
+// =========================
+// USER BRANCHES
+// ربط الموظفين والمندوبين بالفروع
+// =========================
+
+Table user_branches {
+  id uuid [pk]
+
+  user_id uuid [not null, ref: > users.id]
+  branch_id uuid [not null, ref: > branches.id]
+
+  // الفرع الأساسي للمستخدم
+  is_primary boolean [not null, default: false]
+
+  started_at timestamp [not null, default: `now()`]
+  ended_at timestamp
+
+  Indexes {
+    user_id
+    branch_id
+    (user_id, branch_id, started_at) [unique]
+  }
+}
+
+// =========================
+// SHIPMENT STATUSES
+// حالات الطلب والشحنة
+// =========================
+
+Table shipment_statuses {
+  id uuid [pk]
+
+  // كود ثابت يستخدمه الباك إند
+  // مثال: NEW أو WAITING_FOR_PARCEL
+  code varchar(80) [not null, unique]
+
+  // المرحلة العامة:
+  // request, receiving, transport, delivery, closed
+  phase varchar(80) [not null]
+
+  // الاسم الداخلي الذي يظهر للموظفين
+  name_ar varchar(160) [not null]
+  name_en varchar(160)
+  name_ru varchar(160)
+
+  // الاسم المبسط الذي يظهر للعميل
+  customer_name_ar varchar(160)
+  customer_name_en varchar(160)
+  customer_name_ru varchar(160)
+
+  // هل هذه الحالة تنهي الشحنة؟
+  // مثل delivered أو cancelled
+  is_terminal boolean [not null, default: false]
+
+  sort_order int [not null, default: 0]
+  is_active boolean [not null, default: true]
+
+  created_at timestamp [not null, default: `now()`]
+}
+
+// =========================
+// SHIPMENTS
+// سجل واحد يبدأ كطلب وينتهي كشحنة مسلمة
+// =========================
+
+Table shipments {
+  id uuid [pk]
+
+  // رقم الطلب والتتبع
+  tracking_number varchar(80) [not null, unique]
+
+  // من أين وصل الطلب؟
+  source shipment_source [not null]
+
+  // الحالة الحالية
+  current_status_id uuid [not null, ref: > shipment_statuses.id]
+
+  // المكتب المسؤول عن بداية الشحنة
+  origin_branch_id uuid [ref: > branches.id]
+
+  // مكتب الوصول النهائي
+  destination_branch_id uuid [ref: > branches.id]
+
+  // المكتب الذي يوجد فيه الطرد حاليًا
+  current_branch_id uuid [ref: > branches.id]
+
+  // الموظف المسؤول عن متابعة الطلب
+  assigned_employee_id uuid [ref: > users.id]
+
+  // المستخدم الذي أنشأ السجل
+  // يمكن أن يكون موظفًا أو عميلًا
+  created_by_user_id uuid [ref: > users.id]
+
+  // الطريقة التي طلبها العميل مبدئيًا
+  requested_pickup_method pickup_method [not null, default: 'not_decided']
+
+  // الطريقة التي أكدها الموظف بعد التواصل
+  confirmed_pickup_method pickup_method
+
+  // طريقة التسليم التي طلبها العميل
+  requested_delivery_method delivery_method [not null, default: 'not_decided']
+
+  // طريقة التسليم النهائية بعد الاتفاق
+  confirmed_delivery_method delivery_method
+
+    priority shipment_priority [not null, default: 'normal']
+
+  // ملاحظة كتبها العميل
+  customer_note text
+
+  // ملاحظة داخلية لا تظهر للعميل
+  internal_note text
+
+  // وقت إرسال الطلب
+  submitted_at timestamp
+
+  // وقت دخول أول طرد إلى حيازة الشركة
+  received_at timestamp
+
+  // وقت التسليم النهائي
+  delivered_at timestamp
+
+  // وقت الإلغاء
+  cancelled_at timestamp
+
+  cancellation_reason text
+
+  // يستخدم لمنع تعديل نفس الشحنة
+  // من موظفين في نفس اللحظة
+  version int [not null, default: 1]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    current_status_id
+
+    origin_branch_id
+    destination_branch_id
+    current_branch_id
+
+    assigned_employee_id
+
+    submitted_at
+    received_at
+    delivered_at
+  }
+}
+
+// =========================
+// SHIPMENT PARTIES
+// أطراف الطلب والشحنة
+// =========================
+
+Table shipment_parties {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // ارتباط اختياري بالشخص داخل contacts
+  contact_id uuid [ref: > contacts.id]
+
+  // مقدم الطلب أو المرسل أو المستلم أو الدافع
+  role party_role [not null]
+
+  // Snapshot لبيانات الشخص وقت إنشاء الشحنة
+  full_name varchar(200) [not null]
+  phone varchar(40) [not null]
+  email varchar(255)
+
+  country_code varchar(2)
+  city_name varchar(120)
+  area_name varchar(120)
+
+  address_text text
+  address_notes text
+
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    // شحنة واحدة لها مقدم طلب واحد
+    // ومرسل واحد ومستلم واحد ودافع واحد
+    (shipment_id, role) [unique]
+
+    contact_id
+    phone
+  }
+}
+
+
+// =========================
+// PARCELS & INSPECTIONS
+// =========================
+
+Table parcel_categories {
+  id uuid [pk]
+
+  // مثال:
+  // documents
+  // clothes
+  // electronics
+  // food
+  code varchar(80) [not null, unique]
+
+  name_ar varchar(160) [not null]
+  name_en varchar(160)
+  name_ru varchar(160)
+
+  // أنواع مثل الأدوية أو الإلكترونيات
+  // قد تحتاج مراجعة قبل القبول
+  requires_review boolean [not null, default: false]
+
+  is_active boolean [not null, default: true]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+// =========================
+// PARCELS
+// كل سجل يمثل طردًا ماديًا واحدًا
+// =========================
+
+Table parcels {
+  id uuid [pk]
+
+  // الشحنة التي يتبع لها الطرد
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // رقم مستقل للطرد
+  // مثال: CGZ-2026-10025-P1
+  parcel_number varchar(80) [not null, unique]
+
+  // ترتيب الطرد داخل الشحنة
+  // 1، 2، 3...
+  sequence_number int [not null]
+
+  category_id uuid [not null, ref: > parcel_categories.id]
+
+  status parcel_status [not null, default: 'expected']
+
+  // الوصف الذي كتبه العميل
+  // حقل إجباري حتى مع اختيار النوع
+  customer_description text [not null]
+
+  // الوصف الذي سجله الموظف بعد المراجعة
+  reviewed_description text
+
+  // الوزن الذي أدخله العميل أو ذكره للموظف
+  estimated_weight_grams int
+
+  // آخر وزن فعلي معتمد
+  actual_weight_grams int
+
+  // الأبعاد المبدئية
+  estimated_length_mm int
+  estimated_width_mm int
+  estimated_height_mm int
+
+  // آخر أبعاد فعلية معتمدة
+  actual_length_mm int
+  actual_width_mm int
+  actual_height_mm int
+
+  // قيمة المحتويات التي صرح بها العميل
+  declared_value_minor bigint
+  declared_value_currency varchar(3)
+
+  is_fragile boolean [not null, default: false]
+
+  // يحتاج تعامل خاص
+  requires_special_handling boolean [not null, default: false]
+
+  packaging_condition parcel_packaging_condition [not null, default: 'unknown']
+
+  // المكتب الموجود فيه الطرد حاليًا
+  current_branch_id uuid [ref: > branches.id]
+
+  // وقت دخول الطرد إلى حيازة الشركة
+  received_at timestamp
+
+  // الشخص الذي استلم الطرد أول مرة
+  received_by_user_id uuid [ref: > users.id]
+
+  // ملاحظة داخلية خاصة بالطرد
+  internal_note text
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    // لا يتكرر ترتيب الطرد داخل نفس الشحنة
+    (shipment_id, sequence_number) [unique]
+
+    shipment_id
+    category_id
+    status
+    current_branch_id
+  }
+}
+
+
+Table parcel_inspections {
+  id uuid [pk]
+  parcel_id uuid [not null, ref: > parcels.id]
+  branch_id uuid [not null, ref: > branches.id]
+  inspected_by_user_id uuid [not null, ref: > users.id]
+
+  type inspection_type [not null]
+
+  actual_description text
+  weight_grams int
+  length_mm int
+  width_mm int
+  height_mm int
+
+  packaging_condition parcel_packaging_condition
+  has_difference boolean [not null, default: false]
+  difference_note text
+  decision inspection_decision [not null]
+
+  internal_note text
+
+  inspected_at timestamp [not null, default: `now()`]
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    parcel_id
+    branch_id
+    inspected_by_user_id
+  }
+}
+
+
+// =========================
+// COMMUNICATIONS
+// سجل التواصل المرتبط بالشحنة
+// =========================
+
+Table communications {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // الطرف الذي تم التواصل معه:
+  // مقدم الطلب أو المرسل أو المستلم أو الدافع
+  shipment_party_id uuid [ref: > shipment_parties.id]
+
+  // الموظف الذي سجل أو نفذ التواصل
+  employee_id uuid [not null, ref: > users.id]
+
+  channel communication_channel [not null]
+  direction communication_direction [not null]
+  outcome communication_outcome [not null]
+
+  // ملخص ما حدث في التواصل
+  summary text [not null]
+
+  // رقم رسالة واتساب أو مرجع خارجي إن توفر
+  external_reference varchar(200)
+
+  contacted_at timestamp [not null, default: `now()`]
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    shipment_party_id
+    employee_id
+    contacted_at
+  }
+}
+
+// =========================
+// FOLLOW-UP TASKS
+// الإجراءات التي يجب على الموظفين تنفيذها
+// =========================
+
+Table follow_up_tasks {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // يمكن ربط المهمة بمحاولة تواصل سابقة
+  related_communication_id uuid [ref: > communications.id]
+
+  task_type follow_up_type [not null]
+
+  // مثال:
+  // الاتصال بالعميل لتأكيد السعر
+  title varchar(250) [not null]
+
+  // تفاصيل أكثر عن المطلوب
+  description text
+
+  // المكتب المسؤول عن تنفيذ المهمة
+  assigned_branch_id uuid [not null, ref: > branches.id]
+
+  // الموظف المسؤول
+  // يمكن أن تكون فارغة مؤقتًا والمهمة تابعة للمكتب
+  assigned_user_id uuid [ref: > users.id]
+
+  priority follow_up_priority [not null, default: 'normal']
+  status follow_up_status [not null, default: 'pending']
+
+  // موعد تنفيذ المهمة
+  due_at timestamp
+
+  started_at timestamp
+  completed_at timestamp
+
+  completed_by_user_id uuid [ref: > users.id]
+
+  // نتيجة تنفيذ المهمة
+  completion_note text
+
+  created_by_user_id uuid [not null, ref: > users.id]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    related_communication_id
+
+    assigned_branch_id
+    assigned_user_id
+
+    status
+    due_at
+  }
+}
+
+
+// =========================
+// APPOINTMENTS
+// مواعيد الاستلام والحضور والتسليم
+// =========================
+
+Table appointments {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // الشخص المرتبط بالموعد
+  shipment_party_id uuid [ref: > shipment_parties.id]
+
+  type appointment_type [not null]
+  status appointment_status [not null, default: 'requested']
+
+  // الوقت الذي طلبه العميل
+  requested_from timestamp
+  requested_to timestamp
+
+  // الوقت الذي أكده الموظف
+  confirmed_from timestamp
+  confirmed_to timestamp
+
+  // يستخدم إذا كان الموعد داخل أحد المكاتب
+  branch_id uuid [ref: > branches.id]
+
+  // Snapshot للعنوان وقت تأكيد الموعد
+  address_text text
+  address_notes text
+
+  contact_name varchar(200)
+  contact_phone varchar(40)
+
+  // الموظف الذي أكد الموعد
+  confirmed_by_user_id uuid [ref: > users.id]
+
+  // إذا أعيدت الجدولة، يرتبط الموعد الجديد بالقديم
+  rescheduled_from_id uuid [ref: > appointments.id]
+
+  internal_note text
+
+  completed_at timestamp
+  cancelled_at timestamp
+  cancellation_reason text
+
+  created_by_user_id uuid [not null, ref: > users.id]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    shipment_party_id
+
+    branch_id
+    status
+
+    requested_from
+    confirmed_from
+  }
+}
+
+// =========================
+// QUOTES & PAYMENTS
+// =========================
+
+// عروض الأسعار الخاصة بالشحنة.
+// يمكن وجود سعر مبدئي ثم سعر نهائي بعد استلام الطرد وفحصه.
+Table quotes {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // رقم النسخة داخل الشحنة: 1، 2، 3...
+  version_number int [not null]
+
+  type quote_type [not null]
+  status quote_status [not null, default: 'draft']
+
+  // أمثلة: EGP, RUB
+  currency varchar(3) [not null]
+
+  // مجموع البنود الموجبة قبل الخصم
+  subtotal_minor bigint [not null, default: 0]
+
+  // مجموع الخصومات
+  discount_minor bigint [not null, default: 0]
+
+  // المبلغ النهائي المطلوب
+  total_minor bigint [not null, default: 0]
+
+  // الموظف الذي أنشأ عرض السعر
+  issued_by_user_id uuid [not null, ref: > users.id]
+
+  // الطرف الذي وافق أو رفض السعر
+  responded_by_party_id uuid [ref: > shipment_parties.id]
+
+  internal_note text
+  customer_note text
+
+  sent_at timestamp
+  valid_until timestamp
+
+  responded_at timestamp
+  response_note text
+
+  // العرض الجديد الذي استبدل هذا العرض
+  superseded_by_quote_id uuid [ref: > quotes.id]
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (shipment_id, version_number) [unique]
+
+    shipment_id
+    status
+    responded_by_party_id
+  }
+}
+
+
+// بنود عرض السعر، مثل تكلفة الشحن أو الاستلام أو التغليف.
+Table quote_items {
+  id uuid [pk]
+
+  quote_id uuid [not null, ref: > quotes.id]
+
+  type quote_item_type [not null]
+
+  description varchar(250) [not null]
+
+  quantity decimal(12,3) [not null, default: 1]
+
+  // تخزن الأموال بأصغر وحدة:
+  // القرش للجنيه والكوبيك للروبل.
+  unit_amount_minor bigint [not null]
+  total_amount_minor bigint [not null]
+
+  sort_order int [not null, default: 0]
+
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    quote_id
+    type
+  }
+}
+
+
+// كل سجل يمثل محاولة أو عملية دفع مستقلة.
+// رفع إيصال التحويل لا يعني أن الدفع تم تأكيده.
+Table payments {
+  id uuid [pk]
+
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  // الدفع مرتبط بعرض سعر محدد.
+  quote_id uuid [not null, ref: > quotes.id]
+
+  // الشخص المسؤول عن الدفع داخل أطراف الشحنة.
+  payer_party_id uuid [not null, ref: > shipment_parties.id]
+
+  method payment_method [not null]
+  status payment_status [not null, default: 'pending']
+
+  amount_minor bigint [not null]
+  currency varchar(3) [not null]
+
+  // الفرع الذي سجل أو استلم المبلغ.
+  branch_id uuid [ref: > branches.id]
+
+  // الموظف أو المندوب الذي حصل المبلغ.
+  collected_by_user_id uuid [ref: > users.id]
+
+  // الموظف الذي راجع وأكد العملية.
+  confirmed_by_user_id uuid [ref: > users.id]
+
+  // رقم التحويل البنكي أو مرجع خارجي.
+  external_reference varchar(200)
+
+  paid_at timestamp
+  confirmed_at timestamp
+
+  rejection_reason text
+  internal_note text
+
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    quote_id
+    payer_party_id
+
+    branch_id
+    status
+
+    external_reference
+    paid_at
+  }
+}
+
+
+// المرفقات التي تثبت عملية الدفع، وأهمها صورة إيصال التحويل.
+Table payment_evidences {
+  id uuid [pk]
+
+  payment_id uuid [not null, ref: > payments.id]
+  file_id uuid [not null, ref: > files.id]
+
+  type payment_evidence_type [not null, default: 'bank_transfer_receipt']
+
+  uploaded_by_user_id uuid [ref: > users.id]
+
+  note text
+
+  uploaded_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (payment_id, file_id) [unique]
+
+    payment_id
+    file_id
+  }
+}
+
+
+// =========================
+// TRIPS & BRANCH HANDOVER
+// =========================
+
+Table trips {
+  id uuid [pk]
+  trip_number varchar(80) [not null, unique]
+
+  origin_branch_id uuid [not null, ref: > branches.id]
+  destination_branch_id uuid [not null, ref: > branches.id]
+
+  status trip_status [not null, default: 'draft']
+
+  cutoff_at timestamp
+  expected_departure_at timestamp
+  actual_departure_at timestamp
+  expected_arrival_at timestamp
+  actual_arrival_at timestamp
+
+  dispatched_by_user_id uuid [ref: > users.id]
+  received_by_user_id uuid [ref: > users.id]
+
+  max_parcels int
+  max_weight_grams bigint
+
+  internal_note text
+
+  created_by_user_id uuid [not null, ref: > users.id]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    origin_branch_id
+    destination_branch_id
+    status
+    expected_departure_at
+  }
+}
+
+Table trip_parcels {
+  id uuid [pk]
+  trip_id uuid [not null, ref: > trips.id]
+  parcel_id uuid [not null, ref: > parcels.id]
+
+  status trip_parcel_status [not null, default: 'added']
+
+  added_by_user_id uuid [not null, ref: > users.id]
+  added_at timestamp [not null, default: `now()`]
+
+  dispatched_condition parcel_packaging_condition
+  received_condition parcel_packaging_condition
+  received_at timestamp
+
+  removed_at timestamp
+  removal_reason text
+
+  Indexes {
+    (trip_id, parcel_id) [unique]
+    trip_id
+    parcel_id
+    status
+  }
+}
+
+Table trip_discrepancies {
+  id uuid [pk]
+  trip_id uuid [not null, ref: > trips.id]
+  trip_parcel_id uuid [ref: > trip_parcels.id]
+
+  type discrepancy_type [not null]
+  status discrepancy_status [not null, default: 'open']
+
+  description text [not null]
+
+  reported_by_user_id uuid [not null, ref: > users.id]
+  assigned_to_user_id uuid [ref: > users.id]
+
+  resolution text
+  reported_at timestamp [not null, default: `now()`]
+  resolved_at timestamp
+
+  Indexes {
+    trip_id
+    trip_parcel_id
+    status
+  }
+}
+
+
+// =========================
+// COURIER OPERATIONS
+// =========================
+
+Table courier_tasks {
+  id uuid [pk]
+  shipment_id uuid [not null, ref: > shipments.id]
+  type courier_task_type [not null]
+
+  branch_id uuid [not null, ref: > branches.id]
+  courier_user_id uuid [ref: > users.id]
+  appointment_id uuid [ref: > appointments.id]
+
+  status courier_task_status [not null, default: 'new']
+
+  address_text text [not null]
+  contact_name varchar(200) [not null]
+  contact_phone varchar(40) [not null]
+
+  assigned_at timestamp
+  started_at timestamp
+  completed_at timestamp
+
+  fee_minor bigint
+  currency varchar(3)
+
+  internal_note text
+
+  created_by_user_id uuid [not null, ref: > users.id]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    branch_id
+    courier_user_id
+    status
+    appointment_id
+  }
+}
+
+Table courier_task_parcels {
+  courier_task_id uuid [not null, ref: > courier_tasks.id]
+  parcel_id uuid [not null, ref: > parcels.id]
+
+  Indexes {
+    (courier_task_id, parcel_id) [pk]
+  }
+}
+
+Table courier_attempts {
+  id uuid [pk]
+  courier_task_id uuid [not null, ref: > courier_tasks.id]
+  attempt_number int [not null]
+
+  result courier_attempt_result [not null]
+  failure_reason varchar(160)
+  note text
+
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+
+  attempted_at timestamp [not null, default: `now()`]
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (courier_task_id, attempt_number) [unique]
+    courier_task_id
+  }
+}
+
+Table delivery_proofs {
+  id uuid [pk]
+  courier_task_id uuid [not null, unique, ref: > courier_tasks.id]
+
+  receiver_name varchar(200) [not null]
+  receiver_phone varchar(40)
+
+  otp_code_id uuid [ref: > otp_codes.id]
+  signature_file_id uuid [ref: > files.id]
+  photo_file_id uuid [ref: > files.id]
+
+  delivered_by_user_id uuid [not null, ref: > users.id]
+  delivered_at timestamp [not null]
+  note text
+
+  created_at timestamp [not null, default: `now()`]
+}
+
+
+// =========================
+// EXTERNAL DELIVERY PARTNERS
+// =========================
+
+Table delivery_partners {
+  id uuid [pk]
+  code varchar(80) [not null, unique]
+  name varchar(180) [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamp [not null, default: `now()`]
+}
+
+Table external_deliveries {
+  id uuid [pk]
+  shipment_id uuid [not null, ref: > shipments.id]
+  partner_id uuid [not null, ref: > delivery_partners.id]
+
+  tracking_number varchar(160)
+  tracking_url text
+  status external_delivery_status [not null, default: 'pending']
+
+  cost_minor bigint
+  currency varchar(3)
+
+  handed_over_by_user_id uuid [ref: > users.id]
+  handed_over_at timestamp
+  last_checked_at timestamp
+
+  note text
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    partner_id
+    tracking_number
+    status
+  }
+}
+
+
+// =========================
+// STATUS HISTORY & TIMELINE
+// =========================
+
+Table shipment_status_history {
+  id uuid [pk]
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  from_status_id uuid [ref: > shipment_statuses.id]
+  to_status_id uuid [not null, ref: > shipment_statuses.id]
+
+  changed_by_user_id uuid [ref: > users.id]
+  branch_id uuid [ref: > branches.id]
+
+  reason varchar(250)
+  internal_note text
+  customer_note text
+
+  changed_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    from_status_id
+    to_status_id
+    changed_at
+  }
+}
+
+Table shipment_events {
+  id uuid [pk]
+  shipment_id uuid [not null, ref: > shipments.id]
+
+  event_type varchar(100) [not null]
+  actor_user_id uuid [ref: > users.id]
+  branch_id uuid [ref: > branches.id]
+
+  title varchar(250) [not null]
+  internal_description text
+  customer_description text
+
+  metadata jsonb
+  occurred_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    shipment_id
+    event_type
+    occurred_at
+  }
+}
+
+
+// =========================
+// FILES
+// =========================
+
+Table files {
+  id uuid [pk]
+  storage_key varchar(500) [not null, unique]
+  original_name varchar(255) [not null]
+  mime_type varchar(120) [not null]
+  size_bytes bigint [not null]
+  checksum varchar(128)
+  uploaded_by_user_id uuid [ref: > users.id]
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    checksum
+  }
+}
+
+Table file_links {
+  id uuid [pk]
+  file_id uuid [not null, ref: > files.id]
+  entity_type file_entity_type [not null]
+  entity_id uuid [not null]
+  purpose varchar(100) [not null]
+  is_customer_visible boolean [not null, default: false]
+  created_at timestamp [not null, default: `now()`]
+
+  Note: 'entity_id is polymorphic and points to the table identified by entity_type.'
+
+  Indexes {
+    file_id
+    (entity_type, entity_id)
+  }
+}
+
+
+// =========================
+// OTP, AUDIT, IDEMPOTENCY
+// =========================
+
+Table otp_codes {
+  id uuid [pk]
+  purpose otp_purpose [not null]
+  status otp_status [not null, default: 'pending']
+
+  phone varchar(40) [not null]
+  code_hash varchar(255) [not null]
+
+  shipment_id uuid [ref: > shipments.id]
+  courier_task_id uuid [ref: > courier_tasks.id]
+
+  attempts_count int [not null, default: 0]
+  max_attempts int [not null, default: 5]
+
+  expires_at timestamp [not null]
+  verified_at timestamp
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    phone
+    shipment_id
+    courier_task_id
+    expires_at
+    status
+  }
+}
+
+Table audit_logs {
+  id uuid [pk]
+  actor_user_id uuid [ref: > users.id]
+
+  action audit_action [not null]
+  entity_type varchar(100) [not null]
+  entity_id uuid [not null]
+
+  old_values jsonb
+  new_values jsonb
+  reason text
+
+  ip_address varchar(64)
+  user_agent text
+
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    actor_user_id
+    (entity_type, entity_id)
+    created_at
+  }
+}
+
+Table idempotency_keys {
+  id uuid [pk]
+  key varchar(200) [not null, unique]
+  user_id uuid [ref: > users.id]
+
+  operation varchar(120) [not null]
+  request_hash varchar(128)
+  response_code int
+  response_body jsonb
+
+  expires_at timestamp
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    user_id
+    operation
+    expires_at
+  }
+}
+
+// =========================
+// DIAGRAM VIEWS
+// استخدم القائمة في dbdiagram للتنقل بين أجزاء النظام
+// =========================
+
+DiagramView Users_And_Access {
+  Tables {
+    contacts
+    contact_addresses
+    users
+    roles
+    permissions
+    user_roles
+    role_permissions
+    branches
+    user_branches
+  }
+}
+
+DiagramView Shipments_And_Parcels {
+  Tables {
+    shipment_statuses
+    shipments
+    shipment_parties
+    parcel_categories
+    parcels
+    parcel_inspections
+    contacts
+    branches
+    users
+  }
+}
+
+DiagramView Customer_Follow_Up {
+  Tables {
+    shipments
+    shipment_parties
+    communications
+    follow_up_tasks
+    appointments
+    contacts
+    users
+    branches
+  }
+}
+
+DiagramView Quotes_And_Payments {
+  Tables {
+    shipments
+    shipment_parties
+    quotes
+    quote_items
+    payments
+    payment_evidences
+    files
+    users
+    branches
+  }
+}
+
+DiagramView Trips_And_Branches {
+  Tables {
+    shipments
+    parcels
+    trips
+    trip_parcels
+    trip_discrepancies
+    branches
+    users
+  }
+}
+
+DiagramView Courier_And_Delivery {
+  Tables {
+    shipments
+    parcels
+    appointments
+    courier_tasks
+    courier_task_parcels
+    courier_attempts
+    delivery_proofs
+    otp_codes
+    delivery_partners
+    external_deliveries
+    files
+    users
+    branches
+  }
+}
+
+DiagramView Tracking_And_System {
+  Tables {
+    shipments
+    shipment_statuses
+    shipment_status_history
+    shipment_events
+    files
+    file_links
+    otp_codes
+    audit_logs
+    idempotency_keys
+    users
+    branches
+  }
+}
+
+DiagramView Full_System {
+  Tables { * }
+}
