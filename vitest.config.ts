@@ -4,8 +4,11 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    setupFiles: ['tests/helpers/test-env.ts'],
     coverage: {
+      provider: 'v8',
       reporter: ['text', 'html'],
+      reportsDirectory: 'coverage',
     },
   },
 });

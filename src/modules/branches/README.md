@@ -1,5 +1,5 @@
 # Branches Module
 
-This module is reserved for the **Branches** business capability.
+Owns branch definitions, activation state, and future staff-to-branch assignments.
 
-Do not add generic utilities here. Every file in this module must serve a use case owned by this business capability.
+Planned tables: `branches` and `user_branches`. Other modules must not write these tables or import Branches infrastructure. Planned public contracts expose branch identity and availability checks.

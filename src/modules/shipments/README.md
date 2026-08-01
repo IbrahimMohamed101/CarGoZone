@@ -1,5 +1,7 @@
 # Shipments Module
 
-This module is reserved for the **Shipments** business capability.
+Owns shipment identity, parties, lifecycle state, and state history.
 
-Do not add generic utilities here. Every file in this module must serve a use case owned by this business capability.
+Planned tables: `shipments`, `shipment_parties`, `shipment_statuses`, and `shipment_status_history`. Other modules must not write these tables or import Shipments infrastructure. Planned public contracts cover named lifecycle operations and read-only shipment summaries.
+
+The first vertical slice is Create Shipment. Its domain, application, infrastructure, and presentation layers will be filled only as that slice is implemented.

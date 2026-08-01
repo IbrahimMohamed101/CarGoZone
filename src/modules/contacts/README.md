@@ -1,5 +1,5 @@
 # Contacts Module
 
-This module is reserved for the **Contacts** business capability.
+Owns reusable people, organizations, and their addresses.
 
-Do not add generic utilities here. Every file in this module must serve a use case owned by this business capability.
+Planned tables: `contacts` and `contact_addresses`. Other modules must not write these tables or import Contacts infrastructure. Planned public contracts resolve or register shipment parties without exposing persistence details.

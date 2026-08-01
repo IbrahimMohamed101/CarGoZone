@@ -8,6 +8,26 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cargo_zone
+          POSTGRES_USER: cargo_zone
+          POSTGRES_PASSWORD: cargo_zone_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cargo_zone -d cargo_zone"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      HOST: 127.0.0.1
+      PORT: 3000
+      LOG_LEVEL: silent
+      DATABASE_URL: postgresql://cargo_zone:cargo_zone_password@localhost:5432/cargo_zone
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,9 +36,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Typecheck
         run: npm run typecheck
@@ -26,8 +47,17 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm test
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: End-to-end tests
+        run: npm run test:e2e
 
       - name: Build
         run: npm run build

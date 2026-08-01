@@ -1,27 +1,35 @@
+import type { FastifyInstance } from 'fastify';
+
 import { buildApp } from './app.js';
 import { env } from './config/env.js';
 
 async function start(): Promise<void> {
-  const app = await buildApp();
-
-  const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
-    app.log.info({ signal }, 'shutdown signal received');
-    await app.close();
-    process.exit(0);
-  };
-
-  process.once('SIGINT', () => {
-    void shutdown('SIGINT');
-  });
-  process.once('SIGTERM', () => {
-    void shutdown('SIGTERM');
-  });
+  let app: FastifyInstance | undefined;
 
   try {
+    app = await buildApp();
+
+    const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
+      app?.log.info({ signal }, 'shutdown signal received');
+      await app?.close();
+    };
+
+    process.once('SIGINT', () => {
+      void shutdown('SIGINT');
+    });
+    process.once('SIGTERM', () => {
+      void shutdown('SIGTERM');
+    });
+
     await app.listen({ host: env.HOST, port: env.PORT });
   } catch (error) {
-    app.log.error(error);
-    process.exit(1);
+    if (app) {
+      app.log.error({ err: error }, 'server startup failed');
+      await app.close();
+    } else {
+      console.error('Server startup failed', error);
+    }
+    process.exitCode = 1;
   }
 }
 

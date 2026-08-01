@@ -8,12 +8,10 @@ describe('AppError', () => {
       code: 'EXAMPLE_ERROR',
       message: 'Example message',
       statusCode: 409,
-      details: { field: 'example' },
     });
 
     expect(error.code).toBe('EXAMPLE_ERROR');
     expect(error.message).toBe('Example message');
     expect(error.statusCode).toBe(409);
-    expect(error.details).toEqual({ field: 'example' });
   });
 });

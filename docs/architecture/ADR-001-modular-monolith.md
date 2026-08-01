@@ -12,6 +12,11 @@ Car Go Zone is a system for one company with strongly connected operational work
 
 Build one deployable backend and one PostgreSQL database while dividing the code into business modules with explicit ownership boundaries.
 
+## Alternatives considered
+
+- Microservices: rejected because current workflows need local transactions and independent deployment is not yet valuable.
+- An unstructured monolith: rejected because table and business-rule ownership would become ambiguous.
+
 ## Reasons
 
 - The workflows need strong local transactions.
@@ -25,3 +30,7 @@ Build one deployable backend and one PostgreSQL database while dividing the code
 - Any code change deploys the backend application as one unit.
 - Architecture discipline is required to stop modules from accessing each other's tables directly.
 - Module boundaries must be reviewed and tested.
+
+## When to revisit
+
+Revisit when a module has a proven need for independent scaling, deployment, data ownership, or team ownership that outweighs distributed-system costs.

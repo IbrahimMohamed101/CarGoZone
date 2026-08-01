@@ -2,6 +2,8 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import fp from 'fastify-plugin';
 
+import { env } from '../config/env.js';
+
 export const swaggerPlugin = fp(
   async (app) => {
     await app.register(swagger, {
@@ -11,7 +13,6 @@ export const swaggerPlugin = fp(
           description: 'Car Go Zone backend API.',
           version: '0.1.0',
         },
-        servers: [{ url: 'http://localhost:3000' }],
         tags: [
           { name: 'health', description: 'Service health endpoints.' },
           { name: 'shipments', description: 'Shipment operations.' },
@@ -19,9 +20,11 @@ export const swaggerPlugin = fp(
       },
     });
 
-    await app.register(swaggerUi, {
-      routePrefix: '/docs',
-    });
+    if (env.NODE_ENV === 'development') {
+      await app.register(swaggerUi, {
+        routePrefix: '/docs',
+      });
+    }
   },
   {
     name: 'swagger',
