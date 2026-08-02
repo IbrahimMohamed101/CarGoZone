@@ -92,3 +92,4 @@ Each module is the sole writer of its tables. Another module must call an explic
 ## Next step
 
 Implement the [Create Shipment vertical slice](docs/use-cases/create-shipment.md): request/response schemas, domain rules, transaction, status history, follow-up task, audit, idempotency, and tests.
+# CarGoZone
