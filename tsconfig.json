@@ -19,6 +19,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "database/**/*.ts",
     "tests/**/*.ts",
     "vitest.config.ts",
     "eslint.config.js"

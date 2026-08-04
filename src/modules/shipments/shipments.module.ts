@@ -1,10 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 
-/**
- * Composition root for the Shipments business module.
- * Routes, use cases, and infrastructure adapters will be registered here
- * as complete vertical slices are implemented.
- */
-export const shipmentsModule: FastifyPluginAsync = async () => {
-  // Intentionally empty in the foundation commit.
+import { CreateShipmentUseCase } from './application/create-shipment.use-case.js';
+import { PostgresCreateShipmentUnitOfWork } from './infrastructure/postgres-create-shipment.unit-of-work.js';
+import { shipmentRoutes } from './presentation/shipment.routes.js';
+
+/** Composition root for the Shipments business module. */
+export const shipmentsModule: FastifyPluginAsync = async (app) => {
+  const unitOfWork = new PostgresCreateShipmentUnitOfWork(app.db);
+  const createShipmentUseCase = new CreateShipmentUseCase(unitOfWork);
+
+  await app.register(shipmentRoutes, { createShipmentUseCase });
 };
