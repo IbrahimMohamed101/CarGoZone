@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginCallback } from 'fastify';
 
 import { requireAuthenticatedUser } from '../../../shared/auth/authorization.js';
 import { AppError } from '../../../shared/errors/app-error.js';
@@ -19,9 +19,10 @@ function firstHeader(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export const shipmentRoutes: FastifyPluginAsync<ShipmentRoutesOptions> = async (
+export const shipmentRoutes: FastifyPluginCallback<ShipmentRoutesOptions> = (
   app,
   options,
+  done,
 ) => {
   const typedApp = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -105,4 +106,6 @@ export const shipmentRoutes: FastifyPluginAsync<ShipmentRoutesOptions> = async (
       return reply.status(201).send({ ok: true, data: result });
     },
   );
+
+  done();
 };

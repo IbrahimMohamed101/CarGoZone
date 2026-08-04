@@ -11,7 +11,8 @@ export function normalizePhone(phone: string): string {
   if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
     throw new AppError({
       code: ErrorCode.invalidPhoneNumber,
-      message: 'Phone numbers must use an international format such as +2010...',
+      message:
+        'Phone numbers must use an international format such as +2010...',
       statusCode: 422,
     });
   }

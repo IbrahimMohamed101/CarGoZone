@@ -9,9 +9,7 @@ export const ShipmentStatus = {
 
 export type ShipmentSource = 'whatsapp' | 'phone' | 'walk_in' | 'employee';
 export type PickupMethod =
-  | 'customer_to_branch'
-  | 'courier_from_customer'
-  | 'not_decided';
+  'customer_to_branch' | 'courier_from_customer' | 'not_decided';
 export type DeliveryMethod =
   | 'receiver_from_branch'
   | 'company_courier'

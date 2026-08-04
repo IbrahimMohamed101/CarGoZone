@@ -74,7 +74,7 @@ async function seedReferenceData(
     CASCADE
   `);
   await app.db.query(
-    "ALTER SEQUENCE shipment_tracking_number_seq RESTART WITH 1",
+    'ALTER SEQUENCE shipment_tracking_number_seq RESTART WITH 1',
   );
 
   await app.db.query(

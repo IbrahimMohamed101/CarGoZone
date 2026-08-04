@@ -9,6 +9,6 @@ describe('normalizePhone', () => {
   });
 
   it('rejects local numbers without a country code', () => {
-    expect(() => normalizePhone('01000000000')).toThrowError(AppError);
+    expect(() => normalizePhone('01000000000')).toThrow(AppError);
   });
 });

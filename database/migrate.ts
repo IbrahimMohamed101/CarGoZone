@@ -47,10 +47,9 @@ async function runMigrations(): Promise<void> {
       await client.query('BEGIN');
       try {
         await client.query(migrationSql);
-        await client.query(
-          'INSERT INTO schema_migrations (name) VALUES ($1)',
-          [fileName],
-        );
+        await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [
+          fileName,
+        ]);
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK');

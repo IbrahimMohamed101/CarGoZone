@@ -11,13 +11,13 @@ import { AppError } from '../../src/shared/errors/app-error.js';
 class FakeUnitOfWork implements CreateShipmentUnitOfWork {
   request: PersistShipmentRequest | undefined;
 
-  async execute(request: PersistShipmentRequest): Promise<CreateShipmentResult> {
+  execute(request: PersistShipmentRequest): Promise<CreateShipmentResult> {
     this.request = request;
-    return {
+    return Promise.resolve({
       shipmentId: request.shipment.id,
       trackingNumber: 'CGZ-2026-000001',
       status: 'NEW',
-    };
+    });
   }
 }
 

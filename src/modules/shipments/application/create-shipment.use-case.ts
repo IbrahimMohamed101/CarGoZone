@@ -1,10 +1,7 @@
 import { assertCanCreateShipment } from '../../../shared/auth/authorization.js';
 import { createRequestHash } from '../../../shared/utils/request-hash.js';
 import { normalizePhone } from '../../contacts/domain/normalize-phone.js';
-import {
-  ShipmentDraft,
-  type ShipmentPartyDraft,
-} from '../domain/shipment.js';
+import { ShipmentDraft, type ShipmentPartyDraft } from '../domain/shipment.js';
 import type { CreateShipmentUnitOfWork } from './create-shipment.port.js';
 import type {
   AddressedPartyInput,

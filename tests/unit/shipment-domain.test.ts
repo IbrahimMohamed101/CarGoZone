@@ -61,7 +61,7 @@ describe('ShipmentDraft', () => {
         parcels: [],
         customerNote: undefined,
       }),
-    ).toThrowError(AppError);
+    ).toThrow(AppError);
   });
 
   it('rejects a blank parcel description', () => {
@@ -88,6 +88,6 @@ describe('ShipmentDraft', () => {
         ],
         customerNote: undefined,
       }),
-    ).toThrowError(AppError);
+    ).toThrow(AppError);
   });
 });

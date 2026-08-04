@@ -38,9 +38,7 @@ export const developmentAuthPlugin = fp(
       if (userId !== undefined && userId.trim().length > 0) {
         request.currentUser = {
           id: userId.trim(),
-          roles: splitHeader(
-            firstHeader(request.headers['x-dev-user-roles']),
-          ),
+          roles: splitHeader(firstHeader(request.headers['x-dev-user-roles'])),
           branchIds: splitHeader(
             firstHeader(request.headers['x-dev-user-branch-ids']),
           ),

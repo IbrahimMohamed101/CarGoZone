@@ -241,7 +241,7 @@ async function nextTrackingNumber(client: PoolClient): Promise<string> {
   }
 
   const year = new Date().getUTCFullYear();
-  return `CGZ-${year}-${row.value.padStart(6, '0')}`;
+  return `CGZ-${String(year)}-${row.value.padStart(6, '0')}`;
 }
 
 async function insertParty(
@@ -290,12 +290,12 @@ async function insertParty(
   );
 }
 
-export class PostgresCreateShipmentUnitOfWork
-  implements CreateShipmentUnitOfWork
-{
+export class PostgresCreateShipmentUnitOfWork implements CreateShipmentUnitOfWork {
   constructor(private readonly pool: Pool) {}
 
-  async execute(request: PersistShipmentRequest): Promise<CreateShipmentResult> {
+  async execute(
+    request: PersistShipmentRequest,
+  ): Promise<CreateShipmentResult> {
     const client = await this.pool.connect();
     let transactionOpen = false;
 

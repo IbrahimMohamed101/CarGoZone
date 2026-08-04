@@ -10,11 +10,7 @@ const contactProperties = {
   phone: Type.String({ minLength: 8, maxLength: 40 }),
   email: Type.Optional(Type.String({ format: 'email', maxLength: 255 })),
   preferredLanguage: Type.Optional(
-    Type.Union([
-      Type.Literal('ar'),
-      Type.Literal('en'),
-      Type.Literal('ru'),
-    ]),
+    Type.Union([Type.Literal('ar'), Type.Literal('en'), Type.Literal('ru')]),
   ),
 };
 
